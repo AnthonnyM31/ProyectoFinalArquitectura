@@ -1,8 +1,10 @@
 const express = require('express');
 const axios = require('axios');
+const cors = require('cors');
 const db = require('./database');
 
 const app = express();
+app.use(cors());
 const PORT = 4002;
 const GATEWAY_URL = 'http://127.0.0.1:3000';
 const APP_SECRET = '123456';

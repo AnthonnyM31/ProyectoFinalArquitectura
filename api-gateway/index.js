@@ -9,6 +9,9 @@ const SECRET_KEY = "mi_secreto_super_seguro"; // En prod usar variable de entorn
 
 app.use(cors());
 
+// Servir Dashboard Frontend
+app.use(express.static('public'));
+
 console.log("🛡️ Iniciando API Gateway...");
 
 // --- Middleware de Seguridad ---

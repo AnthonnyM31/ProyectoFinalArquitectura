@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EDA System Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+</head>
+<body class="bg-gray-900 text-white font-sans min-h-screen p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <header class="mb-10 text-center">
+            <h1 class="text-4xl font-bold text-blue-400 mb-2">🚀 Ecosistema EDA</h1>
+            <p class="text-gray-400">Panel de Control para Simulación de Microservicios</p>
+        </header>
+
+        <!-- GRID DE 3 APPS -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+            
+            <!-- APP MÓVIL -->
+            <div class="bg-gray-800 rounded-xl p-6 border border-blue-600 shadow-lg shadow-blue-900/20">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-bold text-blue-300"><i class="fas fa-mobile-alt mr-2"></i> App Móvil</h2>
+                    <span class="text-xs bg-blue-900 text-blue-200 px-2 py-1 rounded">Port: 4001</span>
+                </div>
+                <p class="text-sm text-gray-400 mb-4">Simula el registro de usuarios.</p>
+                <div class="space-y-3">
+                    <input id="mobileName" type="text" placeholder="Nombre Usuario" class="w-full bg-gray-700 rounded p-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" value="Usuario Demo">
+                    <input id="mobileEmail" type="email" placeholder="Email" class="w-full bg-gray-700 rounded p-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" value="demo@email.com">
+                    <button onclick="registerUser()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-4 rounded transition">
+                        Registrar User &rarr; Email
+                    </button>
+                </div>
+                <div id="mobileResult" class="mt-4 text-xs text-green-400 font-mono h-6"></div>
+            </div>
+
+            <!-- APP WEB -->
+            <div class="bg-gray-800 rounded-xl p-6 border border-purple-600 shadow-lg shadow-purple-900/20">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-bold text-purple-300"><i class="fas fa-desktop mr-2"></i> App Web Admin</h2>
+                    <span class="text-xs bg-purple-900 text-purple-200 px-2 py-1 rounded">Port: 4002</span>
+                </div>
+                <p class="text-sm text-gray-400 mb-4">Gestión de reglas de negocio.</p>
+                <div class="space-y-3">
+                    <input id="ruleName" type="text" placeholder="Nombre Regla" class="w-full bg-gray-700 rounded p-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" value="Descuento VIP">
+                    <button onclick="updateRule()" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 px-4 rounded transition">
+                        Actualizar Regla &rarr; Push
+                    </button>
+                </div>
+                <div id="webResult" class="mt-4 text-xs text-green-400 font-mono h-6"></div>
+            </div>
+
+            <!-- APP OPERADOR -->
+            <div class="bg-gray-800 rounded-xl p-6 border border-orange-600 shadow-lg shadow-orange-900/20">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-bold text-orange-300"><i class="fas fa-hard-hat mr-2"></i> App Operador</h2>
+                    <span class="text-xs bg-orange-900 text-orange-200 px-2 py-1 rounded">Port: 4003</span>
+                </div>
+                <p class="text-sm text-gray-400 mb-4">Aprobación de acciones operativas.</p>
+                <div class="space-y-3">
+                    <input id="actionType" type="text" placeholder="Tipo Acción" class="w-full bg-gray-700 rounded p-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" value="Reembolso #99">
+                    <button onclick="approveAction()" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-2 px-4 rounded transition">
+                        Aprobar Acción &rarr; SMS
+                    </button>
+                </div>
+                <div id="operatorResult" class="mt-4 text-xs text-green-400 font-mono h-6"></div>
+            </div>
+        </div>
+
+        <!-- LOG CENTRAL -->
+        <div class="bg-gray-900 border border-gray-700 rounded-xl p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-2xl font-bold text-white">📜 Historial Central de Eventos (Notification Service)</h2>
+                <button onclick="fetchLogs()" class="bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded text-sm">
+                    🔄 Actualizar
+                </button>
+            </div>
+            <div class="bg-black rounded-lg p-4 h-64 overflow-y-auto font-mono text-sm text-green-500" id="logsContainer">
+                Cargando logs...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CONFIG
+        const MOBILE_API = 'http://127.0.0.1:4001';
+        const WEB_API = 'http://127.0.0.1:4002';
+        const OPERATOR_API = 'http://127.0.0.1:4003';
+        const NOTIFICATION_API = 'http://127.0.0.1:3001';
+
+        async function registerUser() {
+            const name = document.getElementById('mobileName').value;
+            const email = document.getElementById('mobileEmail').value;
+            const resDiv = document.getElementById('mobileResult');
+            resDiv.innerText = "Procesando...";
+            
+            try {
+                const res = await fetch(`${MOBILE_API}/register`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({name, email})
+                });
+                const data = await res.json();
+                resDiv.innerText = "✅ " + data.message;
+                setTimeout(fetchLogs, 1000);
+            } catch (e) { resDiv.innerText = "❌ Error: " + e.message; }
+        }
+
+        async function updateRule() {
+            const ruleName = document.getElementById('ruleName').value;
+            const resDiv = document.getElementById('webResult');
+            resDiv.innerText = "Procesando...";
+            
+            try {
+                const res = await fetch(`${WEB_API}/rules`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ruleName, description: "Demo update"})
+                });
+                const data = await res.json();
+                resDiv.innerText = "✅ " + data.message;
+                setTimeout(fetchLogs, 1000);
+            } catch (e) { resDiv.innerText = "❌ Error: " + e.message; }
+        }
+
+        async function approveAction() {
+            const actionType = document.getElementById('actionType').value;
+            const resDiv = document.getElementById('operatorResult');
+            resDiv.innerText = "Procesando...";
+            
+            try {
+                const res = await fetch(`${OPERATOR_API}/approve-action`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({actionType, operatorId: "WEB-USER"})
+                });
+                const data = await res.json();
+                resDiv.innerText = "✅ " + data.message;
+                setTimeout(fetchLogs, 1000);
+            } catch (e) { resDiv.innerText = "❌ Error: " + e.message; }
+        }
+
+        async function fetchLogs() {
+            const container = document.getElementById('logsContainer');
+            try {
+                // Usamos el Gateway o directo al servicio de notificaciones si tiene CORS (no tiene por defecto, but let's try via Gateway proxy if needed, but we put CORS on apps... notification service NO tiene CORS enabled yet. Wait.)
+                // Notification service NO tiene cors enabled en el index.js anterior. 
+                // Mejor usar el proxy del gateway: http://127.0.0.1:3000/events-log ??
+                // Gateway NO tiene ruta events-log configurada en proxy, solo /events.
+                // Ah, vamos a llamar directo al notification service. 
+                // Necesitamos agregar CORS al Notification Service tambien.
+                const res = await fetch(`${NOTIFICATION_API}/events-log`); 
+                const data = await res.json();
+                
+                // Format logs
+                if(data.length === 0) {
+                    container.innerHTML = "No hay eventos registrados aún.";
+                    return;
+                }
+                
+                const html = data.reverse().map(event => `
+                    <div class="mb-2 border-b border-gray-800 pb-2">
+                        <span class="text-gray-500">[${new Date(event.timestamp).toLocaleTimeString()}]</span>
+                        <span class="text-yellow-400 font-bold">${event.eventType}</span>
+                        <span class="text-blue-400">from ${event.source}</span>
+                        <br>
+                        <span class="text-gray-400 text-xs">${JSON.stringify(event.payload)}</span>
+                    </div>
+                `).join('');
+                container.innerHTML = html;
+            } catch (e) {
+                // Fallback si falla cors
+                container.innerHTML = "⚠️ Error cargando logs (Posible CORS o servicio apagado). " + e.message;
+            }
+        }
+
+        // Init
+        fetchLogs();
+    </script>
+</body>
+</html>

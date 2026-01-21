@@ -7,7 +7,7 @@ const notificationContext = require('./strategies/notificationStrategies');
 const app = express();
 const PORT = 3001; // Puerto del Servicio de Notificaciones
 
-app.use(cors());
+app.use(cors()); // CORS abierto para demo
 app.use(bodyParser.json());
 
 console.log("🚀 Iniciando Notification Service...");

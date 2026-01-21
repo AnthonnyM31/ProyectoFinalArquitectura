@@ -26,6 +26,7 @@ El sistema está compuesto por un ecosistema de microservicios independientes qu
 ## 🛠️ Tecnologías Utilizadas
 
 *   **Backend**: Node.js, Express.
+*   **Frontend**: HTML5/TailwindCSS (Dashboard de Pruebas).
 *   **Bases de Datos**: SQLite (para microservicios), JSON File (para Event Log centralizado).
 *   **Comunicación**: REST (HTTP/1.1) simulando mensajería de eventos.
 *   **Seguridad**: JSON Web Tokens (JWT).
@@ -52,7 +53,7 @@ El sistema está compuesto por un ecosistema de microservicios independientes qu
 
 ## ▶️ Ejecución y Pruebas
 
-### Opción A: Modo Automático (Recomendado)
+### 1. Iniciar el Ecosistema
 
 He incluido un script de PowerShell que inicia todos los servicios en ventanas separadas:
 
@@ -60,46 +61,34 @@ He incluido un script de PowerShell que inicia todos los servicios en ventanas s
 .\start-ecosystem.ps1
 ```
 
-### Opción B: Modo Manual
+Esto abrirá 5 ventanas CLI, una por servidor.
 
-Iniciar cada servicio en una terminal distinta:
+### 2. Prueba Visual (DASHBOARD) 🖥️
 
-```bash
-# Terminal 1
-cd notification-service && node index.js
+Una vez iniciado el sistema, abre tu navegador y visita:
 
-# Terminal 2
-cd api-gateway && node index.js
+👉 **http://127.0.0.1:3000**
 
-# Terminal 3
-cd mobile-app && node index.js
+Aquí encontrarás un Panel de Control Visual donde podrás:
+*   Simular ser un usuario móvil registrándose.
+*   Simular ser un administrador web cambiando reglas.
+*   Simular ser un operador aprobando acciones.
+*   **Ver en tiempo real** cómo los eventos llegan al servidor central.
 
-# Terminal 4
-cd web-app && node index.js
+### 3. Pruebas Automáticas
 
-# Terminal 5
-cd operator-app && node index.js
-```
-
-### 🧪 Script de Pruebas de Integración
-
-Para verificar que todo el sistema funciona correctamente, ejecuta el script de pruebas automatizado:
+Si prefieres la línea de comandos:
 
 ```powershell
 node test-integration.js
 ```
-
-Este script realizará las siguientes acciones:
-1.  Registrará un usuario en la **Mobile App** -> Verificará envío de **Email**.
-2.  Creará una regla en la **Web App** -> Verificará envío de **Push**.
-3.  Aprobará una acción en la **Operator App** -> Verificará envío de **SMS**.
-4.  Consultará el **Log Central de Eventos**.
 
 ## 📂 Estructura del Proyecto
 
 ```text
 /
 ├── api-gateway/          # Puerta de enlace y seguridad
+│   └── public/           # Dashboard Frontend
 ├── notification-service/ # Lógica central y estrategias de envío
 ├── mobile-app/           # Cliente Móvil (SQLite)
 ├── web-app/              # Cliente Web Admin (SQLite)

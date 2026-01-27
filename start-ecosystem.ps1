@@ -2,6 +2,11 @@ $host.ui.RawUI.WindowTitle = "Launcher Sistema EDA"
 
 Write-Host "🚀 Iniciando Ecosistema EDA..." -ForegroundColor Green
 
+# 0. Iniciar Infraestructura (RabbitMQ + Redis)
+Write-Host "🐳 Levantando contenedores Docker..." -ForegroundColor Yellow
+docker-compose up -d
+Start-Sleep -Seconds 5
+
 # Iniciar Notification Core
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd notification-service; npm start"
 Start-Sleep -Seconds 2

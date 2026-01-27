@@ -1,102 +1,111 @@
-# Sistema de Notificaciones Basado en Arquitectura Orientada a Eventos (EDA)
+# Sistema de Notificaciones EDA (Event-Driven Architecture)
 
-Este proyecto implementa una solución completa de notificaciones centralizadas bajo una Arquitectura Orientada a Eventos (EDA), desacoplando totalmente las aplicaciones productoras de la lógica de envío de mensajes.
+Este proyecto implementa una solución completa de notificaciones centralizadas bajo una Arquitectura Orientada a Eventos (EDA). Ha evolucionado para incluir tecnologías robustas como **RabbitMQ** para mensajería, **Redis** para caché y rate limiting, y un patrón tipo **Serverless/Lambda** para el procesamiento de notificaciones.
 
-## 🚀 Descripción del Proyecto
+## 🚀 Arquitectura del Sistema
 
-El sistema está compuesto por un ecosistema de microservicios independientes que se comunican asíncronamente a través de eventos.
+El sistema utiliza un diseño distribuido y desacoplado:
 
-### Componentes del Sistema
+### 1. API Gateway (Node.js + Express)
+*   **Punto de Entrada Unificado**: Recibe todas las peticiones externas.
+*   **Seguridad**: Validación de JWT.
+*   **Documentación**: Swagger UI disponible en `/api-docs`.
+*   **Productor de Eventos**: En lugar de procesar, publica eventos en una cola de **RabbitMQ**.
+*   **Rate Limiting**: Utiliza **Redis** para limitar el número de peticiones por IP y proteger el sistema.
 
-1.  **API Gateway (Node.js + Express + JWT)**
-    *   Punto único de entrada.
-    *   Maneja la autenticación y seguridad.
-    *   Actúa como proxy reverso hacia el servicio de notificaciones.
+### 2. Message Broker (RabbitMQ)
+*   Desacopla el Gateway del Servicio de Notificaciones.
+*   Garantiza la entrega de mensajes y permite manejar picos de carga.
 
-2.  **Notification Service (Core)**
-    *   Servicio centralizado que orquesta las notificaciones.
-    *   **Event Store**: Persistencia de eventos (Simulación de MongoDB con Archivos JSON para portabilidad).
-    *   **Patrón Strategy**: Selección dinámica del canal de envío (Email, SMS, Push) según el tipo de evento.
+### 3. Notification Service (Consumer & Lambdas)
+*   **Consumidor**: Escucha la cola `notification_events` de RabbitMQ.
+*   **Patrón Lambda**: Despacha los eventos a funciones handler específicas (simulando AWS Lambda):
+    *   `emailLambda.js`: Envía correos.
+    *   `smsLambda.js`: Envía SMS.
+    *   `pushLambda.js`: Envía notificaciones Push.
 
-3.  **Aplicaciones Cliente (Productoras)**
-    *   **Mobile App**: Simula registro de usuarios. Base de datos SQLite propia. Emite eventos `UserRegistered`.
-    *   **Web App (Admin)**: Simula gestión de reglas de negocio. Base de datos SQLite propia. Emite eventos `RuleUpdated`.
-    *   **Operator App**: Simula aprobación de acciones operativas. Base de datos SQLite propia. Emite eventos `ActionApproved`.
+### 4. Aplicaciones Cliente (Simuladores)
+*   **Mobile App**: Emite eventos `UserRegistered`.
+*   **Operator App**: Emite eventos `ActionApproved`.
+*   **Web App**: Emite eventos `RuleUpdated`.
 
-## 🛠️ Tecnologías Utilizadas
+---
 
-*   **Backend**: Node.js, Express.
-*   **Frontend**: HTML5/TailwindCSS (Dashboard de Pruebas).
-*   **Bases de Datos**: SQLite (para microservicios), JSON File (para Event Log centralizado).
-*   **Comunicación**: REST (HTTP/1.1) simulando mensajería de eventos.
-*   **Seguridad**: JSON Web Tokens (JWT).
-*   **Patrones de Diseño**: Strategy, Database per Service, Event Sourcing (Lite).
+## 🛠️ Tecnologías
+
+*   **Lenguaje**: Node.js
+*   **Contenedores**: Docker & Docker Compose
+*   **Mensajería**: RabbitMQ (Imagen: `3-management`)
+*   **Caché**: Redis (Imagen: `alpine`)
+*   **Documentación**: Swagger / OpenAPI 3.0
+*   **Base de Datos**: SQLite (Simulada en clientes), JSON (Event Store).
+
+---
 
 ## 📋 Requisitos Previos
 
-*   Node.js (v14 o superior).
-*   Windows (Powershell) para usar el script de automatización (opcional, se puede correr manual en Linux/Mac).
+*   **Node.js** (v14 o superior)
+*   **Docker Desktop** (Debe estar corriendo para RabbitMQ y Redis)
 
-## ⚙️ Instalación
+---
 
-1.  Clonar el repositorio:
-    ```bash
-    git clone https://github.com/AnthonnyM31/ProyectoFinalArquitectura.git
-    cd ProyectoFinalArquitectura
-    ```
+## ⚙️ Instalación y Ejecución
 
-2.  Instalar dependencias automáticamente (Ejecutar en la raíz):
-    ```powershell
-    cd api-gateway; npm install; cd ../notification-service; npm install; cd ../mobile-app; npm install; cd ../web-app; npm install; cd ../operator-app; npm install
-    ```
-    *O entrar a cada carpeta y ejecutar `npm install` manualmente.*
+### 1. Iniciar Infraestructura (Docker)
+Ejecuta el siguiente comando en la raíz del proyecto para levantar RabbitMQ y Redis:
 
-## ▶️ Ejecución y Pruebas
+```bash
+docker-compose up -d
+```
 
-### 1. Iniciar el Ecosistema
+Validar que los contenedores estén activos:
+*   RabbitMQ Management: [http://localhost:15672](http://localhost:15672) (Usuario/Pass: `guest` / `guest`)
+*   Redis: Puerto 6379
 
-He incluido un script de PowerShell que inicia todos los servicios en ventanas separadas:
+### 2. Instalar Dependencias
+Instala las librerías necesarias en todos los microservicios. Puedes usar este comando en Powershell en la raíz:
+
+```powershell
+cd api-gateway; npm install; cd ../notification-service; npm install; cd ../mobile-app; npm install; cd ../web-app; npm install; cd ../operator-app; npm install; cd ..
+```
+
+### 3. Iniciar Servicios (Node.js)
+Puedes iniciar todo el ecosistema con el script automatizado (Windows PowerShell):
 
 ```powershell
 .\start-ecosystem.ps1
 ```
 
-Esto abrirá 5 ventanas CLI, una por servidor.
-
-### 2. Prueba Visual (DASHBOARD) 🖥️
-
-Una vez iniciado el sistema, abre tu navegador y visita:
-
-👉 **http://127.0.0.1:3000**
-
-Aquí encontrarás un Panel de Control Visual donde podrás:
-*   Simular ser un usuario móvil registrándose.
-*   Simular ser un administrador web cambiando reglas.
-*   Simular ser un operador aprobando acciones.
-*   **Ver en tiempo real** cómo los eventos llegan al servidor central.
-
-### 3. Pruebas Automáticas
-
-Si prefieres la línea de comandos:
-
-```powershell
-node test-integration.js
-```
-
-## 📂 Estructura del Proyecto
-
-```text
-/
-├── api-gateway/          # Puerta de enlace y seguridad
-│   └── public/           # Dashboard Frontend
-├── notification-service/ # Lógica central y estrategias de envío
-├── mobile-app/           # Cliente Móvil (SQLite)
-├── web-app/              # Cliente Web Admin (SQLite)
-├── operator-app/         # Cliente Operador (SQLite)
-├── start-ecosystem.ps1   # Script de inicio rápido
-├── test-integration.js   # Script de pruebas E2E
-└── README.md             # Documentación
-```
+O iniciar manualmente cada servicio en terminales separadas:
+*   **Gateway**: `cd api-gateway && node index.js`
+*   **Notificaciones**: `cd notification-service && node index.js`
+*   **Clientes**: `cd mobile-app && node index.js` (etc...)
 
 ---
+
+## 📖 Documentación de la API (Swagger)
+
+Una vez iniciado el API Gateway, visita:
+
+👉 **[http://localhost:3000/api-docs](http://localhost:3000/api-docs)**
+
+Podrás probar los endpoints directamente desde la interfaz web.
+
+---
+
+## 🧪 Pruebas
+
+### Flujo de Prueba Manual
+1.  Abre Swagger UI.
+2.  Usa el endpoint `/auth/login` para obtener un Token (App: `mobile-app`, Secret: `123456`).
+3.  Copia el token y autorízate en Swagger (botón **Authorize**).
+4.  Usa el endpoint `/events` para enviar una notificación de prueba.
+5.  Verifica en la consola del `notification-service` que la Lambda correspondiente se ejecutó.
+6.  Verifica en RabbitMQ Management que el mensaje pasó por la cola.
+
+### Rate Limiting (Redis)
+Si envías más de 10 peticiones en 1 minuto desde la misma IP, recibirás un error `429 Too Many Requests`.
+
+---
+
 Desarrollado como Proyecto Final de Arquitectura de Software.

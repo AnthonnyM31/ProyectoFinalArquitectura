@@ -11,18 +11,19 @@ El sistema utiliza un diseño distribuido y desacoplado:
 *   **Seguridad**: Validación de JWT.
 *   **Documentación**: Swagger UI disponible en `/api-docs`.
 *   **Productor de Eventos**: En lugar de procesar, publica eventos en una cola de **RabbitMQ**.
-*   **Rate Limiting**: Utiliza **Redis** para limitar el número de peticiones por IP y proteger el sistema.
+*   **Rate Limiting**: Utiliza **Redis** para limitar a 10 peticiones/minuto por IP.
 
 ### 2. Message Broker (RabbitMQ)
 *   Desacopla el Gateway del Servicio de Notificaciones.
 *   Garantiza la entrega de mensajes y permite manejar picos de carga.
+*   Cola principal: `notification_events`.
 
 ### 3. Notification Service (Consumer & Lambdas)
-*   **Consumidor**: Escucha la cola `notification_events` de RabbitMQ.
+*   **Consumidor**: Escucha activamente la cola de RabbitMQ.
 *   **Patrón Lambda**: Despacha los eventos a funciones handler específicas (simulando AWS Lambda):
-    *   `emailLambda.js`: Envía correos.
-    *   `smsLambda.js`: Envía SMS.
-    *   `pushLambda.js`: Envía notificaciones Push.
+    *   `emailLambda.js`: Envía correos (simulado).
+    *   `smsLambda.js`: Envía SMS (simulado).
+    *   `pushLambda.js`: Envía notificaciones Push (simulado).
 
 ### 4. Aplicaciones Cliente (Simuladores)
 *   **Mobile App**: Emite eventos `UserRegistered`.
@@ -44,68 +45,95 @@ El sistema utiliza un diseño distribuido y desacoplado:
 
 ## 📋 Requisitos Previos
 
-*   **Node.js** (v14 o superior)
-*   **Docker Desktop** (Debe estar corriendo para RabbitMQ y Redis)
+1.  **Node.js** (v14 o superior).
+2.  **Docker Desktop**: **IMPORTANTE**: Debe estar instalado y **CORRIENDO** antes de iniciar el proyecto. RabbitMQ y Redis dependen de esto.
 
 ---
 
-## ⚙️ Instalación y Ejecución
+## ⚙️ Instalación y Ejecución Rápida
 
-### 1. Iniciar Infraestructura (Docker)
-Ejecuta el siguiente comando en la raíz del proyecto para levantar RabbitMQ y Redis:
+Hemos automatizado todo el proceso. Sigue estos pasos:
 
-```bash
-docker-compose up -d
+1.  **Clonar el repositorio**:
+    ```bash
+    git clone https://github.com/AnthonnyM31/ProyectoFinalArquitectura.git
+    cd ProyectoFinalArquitectura
+    ```
+
+2.  **Iniciar Docker**: Abre Docker Desktop en tu sistema.
+
+3.  **Iniciar el Ecosistema**:
+    Ejecuta el script maestro en PowerShell. Este script levantará los contenedores de Docker e iniciará todos los microservicios en ventanas separadas.
+    ```powershell
+    .\start-ecosystem.ps1
+    ```
+
+---
+
+## 🧪 Guía de Pruebas (Swagger)
+
+Una vez iniciado el sistema, visita: **[http://localhost:3000/api-docs](http://localhost:3000/api-docs)**
+
+### 🔑 Paso 1: Autenticación (¡CRÍTICO!)
+Para probar los endpoints, necesitas un token.
+
+1.  En Swagger, ve a `POST /auth/login`.
+2.  Usa estas credenciales y ejecuta:
+    ```json
+    { "appName": "mobile-app", "secret": "123456" }
+    ```
+3.  Copia el **token** que devuelve la respuesta (el texto largo `eyJ...`).
+    *   *Nota: Copia SOLO el código, sin comillas.*
+4.  Sube al botón verde **Authorize** (arriba a la derecha).
+5.  Pega el token en el campo `Value`.
+6.  Haz clic en **Authorize** y luego **Close**.
+
+### 📤 Paso 2: Enviar Eventos
+Ve al endpoint `POST /events` y prueba enviar diferentes tipos de notificaciones:
+
+**A. Registro de Usuario (Email)**
+```json
+{
+  "eventType": "UserRegistered",
+  "payload": { "email": "usuario@test.com", "name": "Usuario Demo" }
+}
 ```
 
-Validar que los contenedores estén activos:
-*   RabbitMQ Management: [http://localhost:15672](http://localhost:15672) (Usuario/Pass: `guest` / `guest`)
-*   Redis: Puerto 6379
-
-### 2. Instalar Dependencias
-Instala las librerías necesarias en todos los microservicios. Puedes usar este comando en Powershell en la raíz:
-
-```powershell
-cd api-gateway; npm install; cd ../notification-service; npm install; cd ../mobile-app; npm install; cd ../web-app; npm install; cd ../operator-app; npm install; cd ..
+**B. Actualización de Regla (Push)**
+```json
+{
+  "eventType": "RuleUpdated",
+  "payload": { "ruleId": "RULE-101", "admin": "AdminSys" }
+}
 ```
 
-### 3. Iniciar Servicios (Node.js)
-Puedes iniciar todo el ecosistema con el script automatizado (Windows PowerShell):
+### 🛡️ Paso 3: Probar Rate Limiting
+Intenta ejecutar el endpoint `/events` más de 10 veces seguidas rápidamente. Recibirás un error `429 Too Many Requests` gracias a Redis.
 
-```powershell
-.\start-ecosystem.ps1
+---
+
+## 📂 Estructura del Proyecto
+
+```text
+/
+├── api-gateway/          # Puerta de enlace, Swagger y Auth
+│   ├── producer.js       # Publicador de RabbitMQ
+│   └── middleware/       # Rate Limiter (Redis)
+├── notification-service/ # Lógica central
+│   ├── consumer.js       # Consumidor de RabbitMQ
+│   └── lambdas/          # Funciones Serverless (Email, SMS, Push)
+├── mobile-app/           # Cliente Móvil (Simulador)
+├── web-app/              # Cliente Web Admin (Simulador)
+├── operator-app/         # Cliente Operador (Simulador)
+├── docker-compose.yml    # Definición de RabbitMQ y Redis
+└── start-ecosystem.ps1   # Script de inicio automatizado
 ```
 
-O iniciar manualmente cada servicio en terminales separadas:
-*   **Gateway**: `cd api-gateway && node index.js`
-*   **Notificaciones**: `cd notification-service && node index.js`
-*   **Clientes**: `cd mobile-app && node index.js` (etc...)
-
 ---
 
-## 📖 Documentación de la API (Swagger)
+## 🐛 Solución de Problemas
 
-Una vez iniciado el API Gateway, visita:
-
-👉 **[http://localhost:3000/api-docs](http://localhost:3000/api-docs)**
-
-Podrás probar los endpoints directamente desde la interfaz web.
-
----
-
-## 🧪 Pruebas
-
-### Flujo de Prueba Manual
-1.  Abre Swagger UI.
-2.  Usa el endpoint `/auth/login` para obtener un Token (App: `mobile-app`, Secret: `123456`).
-3.  Copia el token y autorízate en Swagger (botón **Authorize**).
-4.  Usa el endpoint `/events` para enviar una notificación de prueba.
-5.  Verifica en la consola del `notification-service` que la Lambda correspondiente se ejecutó.
-6.  Verifica en RabbitMQ Management que el mensaje pasó por la cola.
-
-### Rate Limiting (Redis)
-Si envías más de 10 peticiones en 1 minuto desde la misma IP, recibirás un error `429 Too Many Requests`.
-
----
-
-Desarrollado como Proyecto Final de Arquitectura de Software.
+*   **Error `ECONNREFUSED`**:
+    *   Significa que **Docker no está corriendo**. Abre Docker Desktop y espera a que los contenedores `mvc_rabbitmq` y `mvc_redis` estén en verde.
+*   **Error 403 en Swagger**:
+    *   El token JWT es incorrecto. Asegúrate de copiarlo sin comillas y no agregues la palabra "Bearer" manualmente en la ventana de Authorize.

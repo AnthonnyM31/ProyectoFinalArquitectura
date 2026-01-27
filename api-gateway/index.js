@@ -90,9 +90,9 @@ const rateLimiter = require('./middleware/rateLimiter');
  *           schema:
  *             type: object
  *             properties:
- *               type:
+ *               eventType:
  *                 type: string
- *                 description: Tipo de evento (ej. user_registered)
+ *                 description: Tipo de evento (ej. UserRegistered)
  *               payload:
  *                 type: object
  *                 description: Datos del evento
